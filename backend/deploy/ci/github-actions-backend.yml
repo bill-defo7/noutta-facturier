@@ -1,0 +1,29 @@
+# Intégration continue (GitHub Actions).
+# À copier dans .github/workflows/backend.yml à la RACINE du dépôt noutta-facturier.
+# À chaque push : compilation, tests, et jar téléchargeable dans l'onglet Actions.
+name: backend
+
+on:
+  push:
+    paths: ["backend/**"]
+  pull_request:
+    paths: ["backend/**"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - run: chmod +x mvnw && ./mvnw -B verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noutta-facturier-jar
+          path: backend/target/noutta-facturier.jar

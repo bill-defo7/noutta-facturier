@@ -1,0 +1,20 @@
+# Profil production (PC serveur de la boutique).
+# Les secrets ne sont PAS ici : ils viennent de config/application-prod.yml (à côté du jar)
+# ou de variables d'environnement. Démarrage refusé si JWT_SECRET est absent.
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+  sauvegarde:
+    active: true
+
+logging:
+  file:
+    name: logs/noutta-facturier.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 30
+  level:
+    root: INFO
+    cm.noutta.facturier: INFO

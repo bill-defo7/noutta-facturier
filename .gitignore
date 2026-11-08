@@ -1,0 +1,9 @@
+backend/logs/
+backend/sauvegardes/
+dist/
+.env
+livraison/
+node_modules/
+recu.pdf
+target/
+*.zip

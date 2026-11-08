@@ -1,0 +1,129 @@
+### =====================================================================
+### NOUTTA Facturier — requêtes d'exemple
+### VS Code (extension REST Client) ou IntelliJ : cliquer sur "Send Request"
+### =====================================================================
+
+@api = http://localhost:8080/api
+
+### 1. Connexion (copier le "jeton" de la réponse dans @jeton)
+POST {{api}}/auth/connexion
+Content-Type: application/json
+
+{ "login": "gerant", "motDePasse": "Noutta@2026" }
+
+###
+@jeton = COLLER_LE_JETON_ICI
+
+### Changer le mot de passe initial
+POST {{api}}/auth/mot-de-passe
+Authorization: Bearer {{jeton}}
+Content-Type: application/json
+
+{ "ancienMotDePasse": "Noutta@2026", "nouveauMotDePasse": "MonNouveauMotDePasse2026" }
+
+### Paramètres de l'entreprise
+GET {{api}}/parametres
+Authorization: Bearer {{jeton}}
+
+### Prochains numéros
+GET {{api}}/parametres/numerotation
+Authorization: Bearer {{jeton}}
+
+### Articles (recherche, stock bas)
+GET {{api}}/articles?q=papier&etat=TOUS&page=0&taille=20
+Authorization: Bearer {{jeton}}
+
+### Statistiques de stock
+GET {{api}}/articles/statistiques
+Authorization: Bearer {{jeton}}
+
+### Tarifs d'impression
+GET {{api}}/impression/tarifs
+Authorization: Bearer {{jeton}}
+
+### Calcul d'impression : 40 pages N/B A4 recto, 1 exemplaire
+POST {{api}}/impression/calcul
+Authorization: Bearer {{jeton}}
+Content-Type: application/json
+
+{ "couleur": "NB", "format": "A4", "rectoVerso": false, "pages": 40, "exemplaires": 1, "finitionIds": [] }
+
+### Vente au comptoir : reçu + encaissement espèces
+### (1 carton de papier 23 000 + 40 pages à 25 = 24 000 HT, TVA 4 620, TTC 28 620 ; 30 000 remis)
+POST {{api}}/ventes
+Authorization: Bearer {{jeton}}
+Content-Type: application/json
+
+{
+  "document": {
+    "type": "RECU",
+    "lignes": [
+      { "articleId": 1, "quantite": 1 },
+      { "tarifImpressionId": 1, "quantite": 40 }
+    ]
+  },
+  "paiement": { "mode": "ESPECES", "montant": 28620, "montantRecu": 30000 }
+}
+
+### Créer un client qui retient l'acompte IR
+POST {{api}}/clients
+Authorization: Bearer {{jeton}}
+Content-Type: application/json
+
+{ "nom": "Lycée de Ambam", "adresse": "BP 12 Ambam", "niu": "M0000000000X", "retientAcompteIr": true }
+
+### Facture complète (brouillon) pour ce client
+POST {{api}}/documents
+Authorization: Bearer {{jeton}}
+Content-Type: application/json
+
+{
+  "type": "FACTURE",
+  "clientId": 1,
+  "objet": "FOURNITURES DE MATÉRIELS DE BUREAU",
+  "lignes": [
+    { "articleId": 1, "quantite": 4 },
+    { "articleId": 3, "quantite": 2 }
+  ]
+}
+
+### Valider la facture (attribue le numéro, sort le stock)
+POST {{api}}/documents/2/valider
+Authorization: Bearer {{jeton}}
+
+### PDF de la facture
+GET {{api}}/documents/2/pdf
+Authorization: Bearer {{jeton}}
+
+### Paiement partiel par Orange Money
+POST {{api}}/documents/2/paiements
+Authorization: Bearer {{jeton}}
+Content-Type: application/json
+
+{ "mode": "ORANGE_MONEY", "montant": 50000, "reference": "OM261021.1234.A12345" }
+
+### Avoir partiel (gérant) : retour d'1 article de la ligne 3
+POST {{api}}/documents/2/avoirs
+Authorization: Bearer {{jeton}}
+Content-Type: application/json
+
+{ "motif": "Article défectueux retourné", "lignes": [ { "ligneOrigineId": 3, "quantite": 1 } ] }
+
+### Liste des factures impayées
+GET {{api}}/documents?type=FACTURE&paiement=NON_PAYE
+Authorization: Bearer {{jeton}}
+
+### Rapport du mois
+GET {{api}}/rapports/synthese?du=2026-10-01&au=2026-10-31
+Authorization: Bearer {{jeton}}
+
+### Export Excel du rapport
+GET {{api}}/rapports/export?du=2026-10-01&au=2026-10-31
+Authorization: Bearer {{jeton}}
+
+### Sauvegarde immédiate
+POST {{api}}/sauvegardes
+Authorization: Bearer {{jeton}}
+
+### Santé de l'application (public)
+GET http://localhost:8080/actuator/health

@@ -1,0 +1,31 @@
+# =====================================================================
+# Configuration de PRODUCTION — à placer dans C:\NOUTTA\config\application-prod.yml
+# Ce fichier contient des secrets : ne pas le copier ailleurs, ne pas l'envoyer.
+# Remplacez toutes les valeurs entre < >.
+# =====================================================================
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/noutta_facturier
+    username: noutta
+    password: <MOT_DE_PASSE_BASE>
+
+app:
+  jwt:
+    # 48 caractères aléatoires. PowerShell :
+    # -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 48 | % {[char]$_})
+    secret: <SECRET_JWT_48_CARACTERES>
+  admin:
+    # Utilisé une seule fois, au tout premier démarrage
+    mot-de-passe-initial: <MOT_DE_PASSE_INITIAL_GERANT>
+    # Secours (mot de passe gérant perdu) : true, redémarrer le service, puis remettre false
+    reinitialiser-mot-de-passe: false
+  sauvegarde:
+    active: true
+    cron: "0 0 20 * * *"         # chaque jour à 20h
+    dossier: C:/NOUTTA/sauvegardes
+    pg-dump-chemin: "C:/Program Files/PostgreSQL/16/bin/pg_dump.exe"
+    conservation-jours: 30
+
+server:
+  port: 8080

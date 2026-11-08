@@ -1,0 +1,33 @@
+<!--
+  Service Windows NOUTTA Facturier (WinSW).
+  Placez à côté de ce fichier : WinSW-x64.exe renommé en noutta-facturier.exe,
+  et noutta-facturier.jar. Puis lancez installer-service.bat en administrateur.
+-->
+<service>
+  <id>noutta-facturier</id>
+  <name>NOUTTA Facturier</name>
+  <description>Facturation, ventes et stock - NOUTTA SARL (http://localhost:8080)</description>
+
+  <!-- Java 17 (Temurin JRE) installé avec l'option "Ajouter au PATH" -->
+  <executable>java</executable>
+  <arguments>-Xms128m -Xmx512m -XX:+UseSerialGC -Dfile.encoding=UTF-8 -Duser.timezone=Africa/Douala -jar "%BASE%\noutta-facturier.jar" --spring.profiles.active=prod</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <!-- Démarre après PostgreSQL (nom du service créé par l'installeur EDB) -->
+  <depend>postgresql-x64-16</depend>
+
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+
+  <stoptimeout>30 sec</stoptimeout>
+
+  <logpath>%BASE%\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>5</keepFiles>
+  </log>
+</service>

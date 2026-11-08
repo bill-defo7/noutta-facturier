@@ -1,0 +1,81 @@
+# =====================================================================
+# NOUTTA Facturier — configuration commune
+# Profils : dev (par défaut, poste du développeur) | prod (PC serveur de la boutique)
+# Toute valeur ${VARIABLE:defaut} peut être surchargée par une variable d'environnement
+# ou par le fichier config/application-prod.yml placé à côté du jar.
+# =====================================================================
+
+spring:
+  application:
+    name: noutta-facturier
+  profiles:
+    default: dev
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/noutta_facturier}
+    username: ${DB_USER:noutta}
+    password: ${DB_PASSWORD:noutta_dev}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 10000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Le schéma appartient à Flyway (db/migration) : Hibernate ne le modifie jamais
+      ddl-auto: none
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      hibernate.default_batch_fetch_size: 50
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/css,application/javascript,image/svg+xml
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  fuseau-horaire: Africa/Douala
+  jwt:
+    # 32 caractères minimum. Vide = clé aléatoire (développement uniquement).
+    secret: ${JWT_SECRET:}
+    duree: 12h
+  admin:
+    login: gerant
+    nom: Gérant
+    mot-de-passe-initial: ${ADMIN_PASSWORD:Noutta@2026}
+    # Secours : true au démarrage remet le mot de passe initial sur le compte gérant
+    reinitialiser-mot-de-passe: ${ADMIN_RESET:false}
+  cors:
+    origines-autorisees: []
+  sauvegarde:
+    active: false
+    cron: "0 0 20 * * *"
+    dossier: ./sauvegardes
+    pg-dump-chemin: pg_dump
+    conservation-jours: 30

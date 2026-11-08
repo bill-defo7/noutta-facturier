@@ -1,0 +1,26 @@
+# Base PostgreSQL pour le développement.
+#   docker compose up -d        démarre la base (données conservées dans le volume)
+#   docker compose down         l'arrête (les données restent)
+#   docker compose down -v      l'arrête ET efface les données
+services:
+  postgres:
+    image: postgres:16
+    container_name: noutta-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-noutta_facturier}
+      POSTGRES_USER: ${DB_USER:-noutta}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-noutta_dev}
+      TZ: Africa/Douala
+    ports:
+      - "5433:5432"
+    volumes:
+      - noutta-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-noutta} -d ${DB_NAME:-noutta_facturier}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  noutta-pgdata:

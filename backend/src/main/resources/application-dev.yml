@@ -1,0 +1,12 @@
+# Profil de développement : base Docker locale (docker compose up -d), frontend Vite sur 5173.
+
+app:
+  cors:
+    origines-autorisees:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+
+logging:
+  level:
+    cm.noutta.facturier: DEBUG
+    org.flywaydb: INFO
