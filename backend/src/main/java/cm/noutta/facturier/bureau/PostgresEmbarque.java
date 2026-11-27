@@ -64,6 +64,7 @@ final class PostgresEmbarque {
     }
 
     void demarrer(int portChoisi) throws IOException {
+        nettoyerTemporaires();
         if (estDemarree()) {
             // Reste d'une session interrompue (coupure de courant, arrêt forcé) : on repart proprement.
             Journal.info("PostgreSQL tournait encore : arrêt avant redémarrage");
@@ -187,7 +188,29 @@ final class PostgresEmbarque {
             }
             return new Resultat(p.exitValue(), texte);
         } finally {
-            Files.deleteIfExists(sortie);
+            supprimerSiPossible(sortie);
+        }
+    }
+
+    /**
+     * Sous Windows, postgres.exe (lancé par pg_ctl start) hérite du fichier de sortie et le garde ouvert
+     * tant qu'il tourne : la suppression échoue alors. Sans gravité, il est supprimé au lancement suivant.
+     */
+    private static void supprimerSiPossible(Path fichier) {
+        try {
+            Files.deleteIfExists(fichier);
+        } catch (IOException e) {
+            // encore ouvert par PostgreSQL
+        }
+    }
+
+    /** Supprime les fichiers temporaires laissés par les lancements précédents. */
+    private void nettoyerTemporaires() {
+        try (var fichiers = Files.list(dossiers.logs())) {
+            fichiers.filter(f -> f.getFileName().toString().startsWith("pg-") && f.toString().endsWith(".tmp"))
+                    .forEach(PostgresEmbarque::supprimerSiPossible);
+        } catch (IOException e) {
+            // non critique
         }
     }
 
