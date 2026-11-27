@@ -47,12 +47,22 @@ public final class Lanceur {
     private Navigateur navigateur;
     private TrayIcon icone;
     private String url;
+    private final boolean autoTest;
 
-    private Lanceur(DossiersBureau dossiers) {
+    private Lanceur(DossiersBureau dossiers, boolean autoTest) {
         this.dossiers = dossiers;
+        this.autoTest = autoTest;
     }
 
     public static void main(String[] args) {
+        // --dossier=... : autre emplacement des données (tests). --auto-test : vérification automatique (CI).
+        for (String a : args) {
+            if (a.startsWith("--dossier=")) {
+                System.setProperty("noutta.dossier", a.substring("--dossier=".length()));
+            }
+        }
+        boolean autoTest = Arrays.asList(args).contains("--auto-test");
+        FenetreAttente.silencieux = autoTest;
         DossiersBureau dossiers = DossiersBureau.detecter();
         try {
             dossiers.creer();
@@ -66,9 +76,11 @@ public final class Lanceur {
         FenetreAttente.preparerApparence();
 
         if (Arrays.asList(args).contains("--restaurer")) {
-            System.exit(Restauration.executer(dossiers));
+            java.nio.file.Path fichier = Arrays.stream(args).filter(a -> a.startsWith("--fichier="))
+                    .map(a -> java.nio.file.Path.of(a.substring("--fichier=".length()))).findFirst().orElse(null);
+            System.exit(Restauration.executer(dossiers, fichier));
         }
-        new Lanceur(dossiers).demarrer();
+        new Lanceur(dossiers, autoTest).demarrer();
     }
 
     // ================================================================ démarrage
@@ -107,6 +119,10 @@ public final class Lanceur {
             Journal.info("Application prête en " + Duration.between(debut, Instant.now()).toSeconds() + " s");
             url = "http://127.0.0.1:" + portAppli + "/";
 
+            if (autoTest) {
+                verifierAutomatiquement();
+                return;
+            }
             navigateur = new Navigateur(dossiers.profilNavigateur());
             instance.ecouter(this::demandeOuverture);
             installerIcone();
@@ -124,6 +140,53 @@ public final class Lanceur {
         }
         arreterTout(true);
         System.exit(0);
+    }
+
+    /** --auto-test : tout vérifier, fermer normalement, puis contrôler que la sauvegarde existe. */
+    private void verifierAutomatiquement() throws Exception {
+        Instant debut = Instant.now();
+        AutoTest.executer(url);
+        verifierFenetre();
+        attente.fermer();
+        arreterTout(true);
+        boolean sauvegarde;
+        try (var fichiers = java.nio.file.Files.list(dossiers.sauvegardes())) {
+            sauvegarde = fichiers.anyMatch(f -> f.toString().endsWith(".dump")
+                    && f.toFile().lastModified() >= debut.toEpochMilli() - 2000);
+        }
+        if (!sauvegarde) {
+            Journal.info("AUTO-TEST ECHEC : aucune sauvegarde créée à la fermeture");
+            System.exit(3);
+        }
+        Journal.info("AUTO-TEST REUSSI");
+        System.exit(0);
+    }
+
+    /** --auto-test : la fenêtre s'ouvre et sa fermeture est bien détectée (Edge sur Windows). */
+    private void verifierFenetre() throws Exception {
+        navigateur = new Navigateur(dossiers.profilNavigateur());
+        if (!navigateur.suivi()) {
+            Journal.info("AUTO-TEST : aucun navigateur Edge/Chrome, fenêtre non vérifiée");
+            return;
+        }
+        navigateur.ouvrir(url);
+        Instant limite = Instant.now().plus(Duration.ofSeconds(90));
+        while (!navigateur.profilVerrouille() && Instant.now().isBefore(limite)) {
+            Thread.sleep(500);
+        }
+        if (!navigateur.profilVerrouille()) {
+            throw new IllegalStateException("AUTO-TEST : ouverture de la fenêtre non détectée (verrou du profil)");
+        }
+        Journal.info("AUTO-TEST OK : fenêtre ouverte détectée");
+        navigateur.fermer();
+        limite = Instant.now().plus(Duration.ofSeconds(60));
+        while (navigateur.ouvert() && Instant.now().isBefore(limite)) {
+            Thread.sleep(500);
+        }
+        if (navigateur.ouvert()) {
+            throw new IllegalStateException("AUTO-TEST : fermeture de la fenêtre non détectée");
+        }
+        Journal.info("AUTO-TEST OK : fermeture de la fenêtre détectée");
     }
 
     /**

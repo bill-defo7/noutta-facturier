@@ -76,7 +76,8 @@ final class Navigateur {
         }
     }
 
-    private boolean profilVerrouille() {
+    /** Verrou du profil détecté (Edge/Chrome ouvert sur ce profil), indépendamment du processus suivi. */
+    boolean profilVerrouille() {
         if (DossiersBureau.WINDOWS) {
             Path verrou = profil.resolve("lockfile");
             if (!Files.exists(verrou)) {

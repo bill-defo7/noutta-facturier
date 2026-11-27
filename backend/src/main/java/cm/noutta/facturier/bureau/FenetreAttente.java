@@ -33,6 +33,9 @@ final class FenetreAttente {
     static final Color ACCENT = new Color(0x1E, 0x3A, 0x5F);
     private static final Color TEXTE_SECONDAIRE = new Color(0x5B, 0x67, 0x78);
 
+    /** Aucune boîte de dialogue bloquante (vérification automatique). */
+    static volatile boolean silencieux;
+
     private JFrame fenetre;
     private JLabel message;
 
@@ -118,7 +121,7 @@ final class FenetreAttente {
 
     static void erreur(String texte) {
         Journal.info("Message d'erreur affiché : " + texte.replace('\n', ' '));
-        if (GraphicsEnvironment.isHeadless()) {
+        if (silencieux || GraphicsEnvironment.isHeadless()) {
             return;
         }
         attendreEdt(() -> JOptionPane.showMessageDialog(null, texte, "NOUTTA Facturier",
@@ -126,7 +129,7 @@ final class FenetreAttente {
     }
 
     static void information(String texte) {
-        if (GraphicsEnvironment.isHeadless()) {
+        if (silencieux || GraphicsEnvironment.isHeadless()) {
             Journal.info(texte);
             return;
         }
@@ -135,7 +138,7 @@ final class FenetreAttente {
     }
 
     static boolean confirmer(String texte) {
-        if (GraphicsEnvironment.isHeadless()) {
+        if (silencieux || GraphicsEnvironment.isHeadless()) {
             return false;
         }
         boolean[] reponse = new boolean[1];

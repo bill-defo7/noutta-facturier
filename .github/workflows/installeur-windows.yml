@@ -40,6 +40,65 @@ jobs:
         shell: pwsh
         run: ./backend/deploy/bureau/construire-installeur.ps1 -Version "${{ github.event.inputs.version }}"
 
+      # Vérification de bout en bout sur ce vrai Windows, AVANT de livrer l'installeur :
+      # installation silencieuse, 2 lancements (1er : création de la base ; 2e : redémarrage),
+      # connexion, vente, PDF, Excel, sauvegarde à la fermeture, puis désinstallation.
+      - name: Tester l'installeur sur Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = Get-ChildItem backend/target/bureau/NOUTTA-Facturier-Setup-*.exe | Select-Object -First 1
+          Write-Host "Installation silencieuse de $($setup.Name)"
+          $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
+          $null = $p.Handle
+          $p | Wait-Process -Timeout 600
+          if ($p.ExitCode -ne 0) { throw "Installation : code $($p.ExitCode)" }
+          $exe = "$env:ProgramFiles\NOUTTA Facturier\NOUTTA Facturier.exe"
+          if (-not (Test-Path $exe)) { throw "Application non installée : $exe" }
+          if (-not (Test-Path "C:\NOUTTA\donnees\cache")) { throw "Dossier C:\NOUTTA non créé par l'installeur" }
+          $donnees = Join-Path $env:RUNNER_TEMP "NOUTTA-TEST"
+          foreach ($essai in 1, 2) {
+            Write-Host "--- Lancement $essai"
+            $p = Start-Process $exe -ArgumentList "--auto-test", "--dossier=$donnees" -PassThru
+            $null = $p.Handle
+            $p | Wait-Process -Timeout 300 -ErrorAction SilentlyContinue
+            if (-not $p.HasExited) { $p | Stop-Process -Force; $code = "délai dépassé" } else { $code = $p.ExitCode }
+            Get-Content "$donnees\logs\lanceur.log" -ErrorAction SilentlyContinue | Select-Object -Last 40
+            if ($code -ne 0) {
+              Get-Content "$donnees\logs\noutta-facturier.log" -ErrorAction SilentlyContinue | Select-Object -Last 80
+              Get-Content "$donnees\logs\postgres.log" -ErrorAction SilentlyContinue | Select-Object -Last 40
+              throw "Auto-test, lancement $essai : $code"
+            }
+          }
+          Write-Host "--- Restauration de la dernière sauvegarde, puis relancement"
+          $dump = Get-ChildItem "$donnees\sauvegardes\noutta_2*.dump" | Sort-Object LastWriteTime | Select-Object -Last 1
+          if (-not $dump) { throw "Aucune sauvegarde produite par les lancements" }
+          foreach ($arguments in @(@("--restaurer", "--auto-test", "--dossier=$donnees", "--fichier=$($dump.FullName)"),
+                                   @("--auto-test", "--dossier=$donnees"))) {
+            $p = Start-Process $exe -ArgumentList $arguments -PassThru
+            $null = $p.Handle
+            $p | Wait-Process -Timeout 300 -ErrorAction SilentlyContinue
+            if (-not $p.HasExited) { $p | Stop-Process -Force; $code = "délai dépassé" } else { $code = $p.ExitCode }
+            Get-Content "$donnees\logs\lanceur.log" | Select-Object -Last 15
+            if ($code -ne 0) { throw "Restauration / relancement ($($arguments[0])) : $code" }
+          }
+          if (-not (Test-Path "C:\NOUTTA\donnees\cache\noutta.jsa")) { Write-Warning "Cache de démarrage (CDS) non créé" }
+          Write-Host "--- Désinstallation silencieuse"
+          $desinstalleur = Get-ChildItem "$env:ProgramFiles\NOUTTA Facturier\unins*.exe" | Select-Object -First 1
+          $p = Start-Process $desinstalleur.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
+          $null = $p.Handle
+          $p | Wait-Process -Timeout 300
+          if (-not (Test-Path "C:\NOUTTA\donnees")) { throw "La désinstallation a supprimé les données !" }
+          Write-Host "Installeur vérifié : installation, lancements, vente, PDF, Excel, fenêtre Edge, sauvegarde, restauration, désinstallation"
+
+      - name: Journaux du test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journaux-test
+          path: ${{ runner.temp }}/NOUTTA-TEST/logs
+          if-no-files-found: ignore
+
       - uses: actions/upload-artifact@v4
         with:
           name: NOUTTA-Facturier-Setup

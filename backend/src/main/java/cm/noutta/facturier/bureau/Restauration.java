@@ -26,8 +26,13 @@ final class Restauration {
     private Restauration() {
     }
 
-    static int executer(DossiersBureau dossiers) {
-        if (GraphicsEnvironment.isHeadless()) {
+    /**
+     * @param fichierImpose fichier à restaurer sans le demander (--fichier=..., vérification automatique) ;
+     *                      null = choix par l'utilisateur
+     */
+    static int executer(DossiersBureau dossiers, Path fichierImpose) {
+        boolean interactif = fichierImpose == null;
+        if (interactif && GraphicsEnvironment.isHeadless()) {
             Journal.info("Restauration : interface graphique requise");
             return 1;
         }
@@ -38,11 +43,11 @@ final class Restauration {
                 FenetreAttente.erreur("Fermez d'abord NOUTTA Facturier, puis relancez la restauration.");
                 return 1;
             }
-            Path fichier = choisirFichier(dossiers.sauvegardes());
+            Path fichier = interactif ? choisirFichier(dossiers.sauvegardes()) : fichierImpose;
             if (fichier == null) {
                 return 0;
             }
-            if (!FenetreAttente.confirmer("Restaurer la sauvegarde :\n" + fichier.getFileName()
+            if (interactif && !FenetreAttente.confirmer("Restaurer la sauvegarde :\n" + fichier.getFileName()
                     + "\n\nTOUTES les données actuelles (ventes, stock, clients...) seront remplacées\n"
                     + "par celles de cette sauvegarde. Une copie de sécurité des données actuelles\n"
                     + "sera faite avant.\n\nContinuer ?")) {
