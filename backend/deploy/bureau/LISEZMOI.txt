@@ -1,0 +1,54 @@
+﻿NOUTTA FACTURIER - Version bureau
+=================================
+
+UTILISATION AU QUOTIDIEN
+------------------------
+- Ouvrir : double-clic sur l'icône « NOUTTA Facturier » du bureau.
+  Une petite fenêtre « Démarrage en cours » s'affiche, puis l'application s'ouvre.
+  Le premier lancement prend un peu plus de temps (préparation de la base).
+- Fermer : fermer la fenêtre de l'application (croix en haut à droite).
+  L'application fait une sauvegarde puis s'arrête complètement.
+  Rien ne reste allumé : l'ordinateur n'est pas ralenti.
+- Si la fenêtre a été fermée par erreur : double-clic à nouveau sur l'icône.
+- Près de l'horloge (en bas à droite), l'icône « NS » permet aussi
+  d'ouvrir ou de quitter l'application.
+
+Ne jamais éteindre l'ordinateur au bouton ou en coupant le courant pendant
+que l'application est ouverte. Un onduleur est fortement conseillé.
+
+SAUVEGARDES
+-----------
+- Une sauvegarde est faite automatiquement à chaque fermeture de l'application,
+  dans le dossier C:\NOUTTA\sauvegardes (menu Démarrer > NOUTTA Facturier >
+  Dossier des sauvegardes). Les 60 derniers jours sont conservés.
+- Une fois par semaine, copier ce dossier sur une clé USB gardée hors de la boutique.
+- Une sauvegarde peut aussi être faite à tout moment :
+  Paramètres > Sauvegarde > Sauvegarder maintenant (compte gérant).
+
+RESTAURER UNE SAUVEGARDE (en cas de problème uniquement)
+-------------------------------------------------------
+1. Fermer NOUTTA Facturier.
+2. Menu Démarrer > NOUTTA Facturier > Restaurer une sauvegarde.
+3. Choisir le fichier .dump (le plus récent est en haut si l'on trie par date).
+4. Confirmer. Les données actuelles sont d'abord copiées
+   (noutta_avant_restauration_....dump), puis remplacées.
+
+OÙ SONT LES DONNÉES ?
+--------------------
+C:\NOUTTA\donnees       base de données (ne rien modifier à la main)
+C:\NOUTTA\sauvegardes   sauvegardes (à copier sur clé USB)
+C:\NOUTTA\logs          journaux (utiles au technicien en cas de problème)
+
+La désinstallation de l'application ne supprime JAMAIS ces dossiers.
+
+PREMIÈRE CONNEXION
+------------------
+Identifiant : gerant
+Mot de passe : Noutta@2026 (à changer obligatoirement à la première connexion)
+(sauf si les données d'une ancienne installation ont été restaurées :
+les comptes et mots de passe habituels sont alors conservés)
+
+EN CAS DE PROBLÈME
+------------------
+- « NOUTTA Facturier n'a pas pu démarrer » : redémarrer l'ordinateur et réessayer.
+- Si le problème continue, envoyer au technicien le dossier C:\NOUTTA\logs.

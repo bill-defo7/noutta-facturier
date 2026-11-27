@@ -1,0 +1,35 @@
+# Profil « bureau » : installation sur un seul PC, lancée par l'icône NOUTTA Facturier.
+# Activé par le lanceur (cm.noutta.facturier.bureau.Lanceur), qui fournit aussi :
+#   port, connexion à la base embarquée, clé de connexion, dossiers (propriétés système).
+
+server:
+  # Accessible uniquement depuis ce PC
+  address: 127.0.0.1
+  shutdown: immediate
+
+spring:
+  jmx:
+    enabled: false
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+
+app:
+  cors:
+    origines-autorisees: []
+  sauvegarde:
+    active: true
+    # Pas de sauvegarde à heure fixe : une sauvegarde à chaque fermeture de l'application
+    cron: "-"
+    conservation-jours: 60
+
+logging:
+  logback:
+    rollingpolicy:
+      max-file-size: 5MB
+      max-history: 10
+  level:
+    root: WARN
+    cm.noutta.facturier: INFO
+    org.springframework.boot.web: INFO

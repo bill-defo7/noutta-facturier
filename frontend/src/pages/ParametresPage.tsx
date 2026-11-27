@@ -532,13 +532,13 @@ function SectionSauvegarde() {
           <div className="alert warn">Aucune sauvegarde trouvée. Lancez-en une maintenant pour vérifier que tout fonctionne.</div>
         )}
         <dl className="totals" style={{ maxWidth: 560 }}>
-          <dt>Sauvegarde automatique</dt><dd>{etat ? (etat.automatiqueActive ? 'Activée, chaque jour à 20h' : 'Désactivée') : '—'}</dd>
+          <dt>Sauvegarde automatique</dt><dd>{etat ? (!etat.automatiqueActive ? 'Désactivée' : etat.planification === '-' ? "À chaque fermeture de l'application" : 'Activée, chaque jour à 20h') : '—'}</dd>
           <dt>Dossier</dt><dd className="num" style={{ wordBreak: 'break-all' }}>{etat?.dossier ?? '—'}</dd>
           <dt>Conservation</dt><dd>{etat ? `${etat.conservationJours} jours` : '—'}</dd>
           <dt>Fichiers présents</dt><dd>{etat?.fichiers.length ?? '—'}</dd>
         </dl>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: 16, borderTop: '1px solid var(--border-soft)' }}>
-          <span className="hint" style={{ fontSize: 13 }}>La restauration se fait sur le PC serveur avec le script restaurer-sauvegarde.bat.</span>
+          <span className="hint" style={{ fontSize: 13 }}>Pour restaurer : menu Démarrer &gt; NOUTTA Facturier &gt; Restaurer une sauvegarde (sur le serveur : restaurer-sauvegarde.bat).</span>
           <Bouton className="btn primary" enCours={enCours} onClick={sauvegarder}>Sauvegarder maintenant</Bouton>
         </div>
       </div>
